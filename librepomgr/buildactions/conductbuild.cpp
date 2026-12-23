@@ -29,6 +29,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <unordered_set>
 
 #if __has_include(<experimental/unordered_set>)
@@ -1973,7 +1974,7 @@ PackageStagingNeeded ConductBuild::checkWhetherStagingIsNeededAndPopulateRebuild
     const auto relevantDbs = m_setup.config.computeDatabasesRequiringDatabase(*affectedDb);
     m_buildAction->log()(Phrases::SubMessage,
         "checking the following databases for affected packages: ", joinStrings(names<std::vector<std::string>>(relevantDbs), ", "), '\n');
-    auto listOfAffectedPackages = std::vector<std::string>();
+    auto listOfAffectedPackages = std::set<std::string>();
     const auto isPackageWeWantToUpdateItself = [&builtPackages](const LibPkg::Package &affectedPackage) {
         return std::find_if(builtPackages.begin(), builtPackages.end(), [affectedPackage](const auto &p) { return p.name == affectedPackage.name; })
             != builtPackages.end();
@@ -1995,7 +1996,7 @@ PackageStagingNeeded ConductBuild::checkWhetherStagingIsNeededAndPopulateRebuild
                     needsStaging = true;
                     (*rebuildInfoForDb)[affectedPackage->name].provides.emplace_back(
                         removedDependencyName, removedDependencyDetail.version, removedDependencyDetail.mode);
-                    listOfAffectedPackages.emplace_back(db->name % '/' + affectedPackage->name);
+                    listOfAffectedPackages.emplace(db->name % '/' + affectedPackage->name);
                     return false;
                 });
         }
@@ -2009,7 +2010,7 @@ PackageStagingNeeded ConductBuild::checkWhetherStagingIsNeededAndPopulateRebuild
                 }
                 needsStaging = true;
                 (*rebuildInfoForDb)[affectedPackage->name].libprovides.emplace_back(removedLibProvide);
-                listOfAffectedPackages.emplace_back(db->name % '/' + affectedPackage->name);
+                listOfAffectedPackages.emplace(db->name % '/' + affectedPackage->name);
                 return false;
             });
         }
