@@ -1976,18 +1976,17 @@ PackageStagingNeeded ConductBuild::checkWhetherStagingIsNeededAndPopulateRebuild
         "checking the following databases for affected packages: ", joinStrings(names<std::vector<std::string>>(relevantDbs), ", "), '\n');
     auto listOfAffectedPackages = std::set<std::string>();
     const auto isPackageWeWantToUpdateItself = [&builtPackages](const LibPkg::Package &affectedPackage) {
-        return std::find_if(builtPackages.begin(), builtPackages.end(), [affectedPackage](const auto &p) { return p.name == affectedPackage.name; })
+        return std::find_if(builtPackages.begin(), builtPackages.end(), [&affectedPackage](const auto &p) { return p.name == affectedPackage.name; })
             != builtPackages.end();
     };
     for (const auto &db : relevantDbs) {
-        const auto isDestinationDb = db->name == m_buildPreparation.targetDb && db->arch == m_buildPreparation.targetArch;
         RebuildInfoByPackage *rebuildInfoForDb = nullptr;
         for (const auto &removedDependency : removedProvides) {
             const auto &removedDependencyName = removedDependency.first;
             const auto &removedDependencyDetail = removedDependency.second;
             db->providingPackages(LibPkg::Dependency(removedDependencyName, removedDependencyDetail.version, removedDependencyDetail.mode), true,
                 [&](LibPkg::StorageID, const std::shared_ptr<LibPkg::Package> &affectedPackage) {
-                    if (isDestinationDb && isPackageWeWantToUpdateItself(*affectedPackage)) {
+                    if (isPackageWeWantToUpdateItself(*affectedPackage)) {
                         return false; // skip if that's just the package we want to update itself
                     }
                     if (!rebuildInfoForDb) {
@@ -2002,7 +2001,7 @@ PackageStagingNeeded ConductBuild::checkWhetherStagingIsNeededAndPopulateRebuild
         }
         for (const auto &removedLibProvide : removedLibProvides) {
             db->providingPackages(removedLibProvide, true, [&](LibPkg::StorageID, const std::shared_ptr<LibPkg::Package> &affectedPackage) {
-                if (isDestinationDb && isPackageWeWantToUpdateItself(*affectedPackage)) {
+                if (isPackageWeWantToUpdateItself(*affectedPackage)) {
                     return false; // skip if that's just the package we want to update itself
                 }
                 if (!rebuildInfoForDb) {
